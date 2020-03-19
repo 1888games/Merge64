@@ -13,15 +13,42 @@ BLOCK: {
 	.label GameOverPosition = 67
 	.label StartComboFrame = 31
 	.label MaxSpeed = 10
-	.label StartSpeed = 24
+	.label StartSpeed = 12
 
 	PosX_LSB:	.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0
+	// 			//.byte 43, 67, 91, 115, 139, 163, 187, 211
+	// 			//.byte 43, 67, 91, 115, 139, 163, 187, 211
+
+
+	// PosX_LSB:	.byte 0, 0, 0, 0, 155, 179, 203, 227
+	// 			.byte 0, 0, 0, 0, 155, 179, 203, 227
+	// 			.byte 0, 0, 0, 0, 155, 179, 203, 227
+	// 			.byte 0, 0, 0, 0, 155, 179, 203, 227
+	// 			.byte 0, 0, 0, 0, 155, 179, 203, 227
+	// 			//.byte 43, 67, 91, 115, 139, 163, 187, 211
 				//.byte 43, 67, 91, 115, 139, 163, 187, 211
-				//.byte 43, 67, 91, 115, 139, 163, 187, 211
+
+
+	Values:		.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0 // for when bottom right is merged and need to check right
+
+	// Values:		.byte 0, 0, 0, 0, 4, 11, 13, 13
+	// 			.byte 0, 0, 0, 0, 8, 9, 13, 13
+	// 			.byte 0, 0, 0, 0, 9, 6, 13, 13
+	// 		//	.byte 1, 2, 3, 4, 5, 6, 7, 13
+	// 			.byte 0, 0, 0, 0,  10, 11, 13, 13
+	// 			//.byte 4, 1, 2, 6, 5, 3, 7, 9
+	// 			.byte 0, 0, 0, 0, 8, 10, 13, 13
+	// 			.byte 0 // for when bottom right is merged and need to check right
 
 
 	Row_Y:		.byte 59, 99, 139, 179, 219
@@ -55,14 +82,6 @@ BLOCK: {
 				.byte 0, 1, 2, 3, 4, 5, 6, 7
 
 
-	Values:		.byte 0, 0, 0, 0, 0, 0, 0, 0
-				.byte 0, 0, 0, 0, 0, 0, 0, 0
-				.byte 0, 0, 0, 0, 0, 0, 0, 0
-			//	.byte 1, 2, 3, 4, 5, 6, 7, 13
-				.byte 0, 0, 0, 0, 0, 0, 0, 0, 0
-				//.byte 4, 1, 2, 6, 5, 3, 7, 9
-				.byte 0, 0, 0, 0, 0, 0, 0, 0, 0
-				.byte 0 // for when bottom right is merged and need to check right
 
 
 	//1		2		3		4		5		6		7		8		9		10		11		12 		13	
@@ -275,6 +294,7 @@ BLOCK: {
 	}
 
 
+	UsualY: .byte 139
 
 	DrawRow: {
 
@@ -287,6 +307,21 @@ BLOCK: {
 
 		lda Row_Y, y
 		sta VIC.SPRITE_0_Y
+
+		cpy #2
+		bne SkipCheck
+
+		cmp UsualY
+		beq SetUsual
+
+		.break
+		nop
+
+		SetUsual:
+
+			sta UsualY
+
+		SkipCheck:
 
 		lda #0
 		sta VIC.SPRITE_MSB
@@ -483,31 +518,40 @@ BLOCK: {
 
 			NoSpaceCheck:
 
-		 	dex
-			stx FireBlockStoppedAt
-			dec FireBlockStopColumn
+			 	dex
+				stx FireBlockStoppedAt
+				dec FireBlockStopColumn
 
-		    ldy FireBlockIndex
+			    ldy FireBlockIndex
 
-			lda Values, y
-			sta Values, x
+			    cpx #40
+			    bcc Okay2
 
-			lda FireBlockStopColumn
-			beq DontSetZero
+			    .break
+			    nop
 
 
-			lda #0
-			sta Values, y
+			    Okay2:
 
-			lda #StartPlayerX
-			sta PosX_LSB, y
+				lda Values, y
+				sta Values, x
 
-			inx
-			lda PosX_LSB, x
-			sec
-			sbc #24
-			dex
-			sta PosX_LSB, x
+				lda FireBlockStopColumn
+				beq DontSetZero
+
+
+				lda #0
+				sta Values, y
+
+				lda #StartPlayerX
+				sta PosX_LSB, y
+
+				inx
+				lda PosX_LSB, x
+				sec
+				sbc #24
+				dex
+				sta PosX_LSB, x
 
 			DontSetZero:
 
@@ -644,40 +688,7 @@ BLOCK: {
 
 	}
 
-	MoveColumnAlong: {
-
-		lda MergingUpOrDown
-		beq Exit
-
-		tya
-		tax
-		dey
-
-		Loop:
-
-			lda Values, y
-			beq Exit
-
-			sta Values, x
-
-			lda PosX_LSB, x
-			clc
-			adc #24
-			sta PosX_LSB, x
-
-			dex
-			dey
-			jmp Loop
-
-
-
-
-		Exit:
-
-			rts
-
-	}
-
+	
 
 
 
@@ -843,7 +854,7 @@ BLOCK: {
 	
 			sta IndexOfMergedBlock
 			inc ColumnOfMergedBlock
-		
+			
 
 			inc NumBlocksToMerge
 
@@ -1001,6 +1012,17 @@ BLOCK: {
 		cmp BlocksToMerge, x
 		beq AllBlocksMerged 
 
+
+			    cpx #40
+			    bcc Okay2
+
+			    .break
+			    nop
+
+
+			    Okay2:
+
+
 		inc Values, x
 
 		lda Values, x
@@ -1025,6 +1047,18 @@ BLOCK: {
 
 		lda #0
 		ldy FireBlockStoppedAt
+
+
+			    cpy #40
+			    bcc Okay3
+
+			    .break
+			    nop
+
+
+			    Okay3:
+
+
 		sta Values, y
 
 		NextBlock:
@@ -1151,7 +1185,7 @@ BLOCK: {
 
 				inx
 				iny
-				cpx #41
+				cpx #40
 				beq Finish
 				jmp Loop
 
@@ -1182,40 +1216,12 @@ BLOCK: {
 			jsr MoveBlocksRight
 
 
-
-			// inc BlocksToMerge
-			// inc BlocksToMerge + 1
-			// inc BlocksToMerge + 2
-			// inc BlocksToMerge + 3
-			// inc BlocksToMerge + 4
-			// inc BlocksToMerge + 5
-			// inc BlocksToMerge + 6
-			// inc BlocksToMerge + 7
-			// inc BlocksToMerge + 8
-			// inc BlocksToMerge + 9
-			// inc BlocksToMerge + 10
-			// inc BlocksToMerge + 11
-			// inc BlocksToMerge + 12
-			// inc BlocksToMerge + 13
-			// inc BlocksToMerge + 14
-			// inc BlocksToMerge + 15
-
-
-			// inc FireBlockStoppedAt
-			// inc FireBlockStopColumn
-			// lda FireBlockStopColumn
-			// cmp #7
-			// bcc Okay	
-
-			// dec FireBlockStoppedAt
-			// dec FireBlockStopColumn
-
 			Okay:
 
 
 			lda BlocksOffset
 			clc
-			adc #26
+			adc #25
 			sta BlocksOffset
 			jmp Finish
 
@@ -1225,7 +1231,7 @@ BLOCK: {
 
 			lda BlocksOffset
 			sec
-			sbc #26
+			sbc #25
 			sta BlocksOffset
 
 
@@ -1369,7 +1375,7 @@ BLOCK: {
 		lda FramesPerPixel
 		sta MoveTimer
 
-		ldx #0
+	
 
 		inc BlocksOffset
 		jsr CheckBlocksOffset
@@ -1378,6 +1384,8 @@ BLOCK: {
 	//	jsr SCORE.SetScore
 
 		//inc $d020
+
+		ldx #0
 
 		Loop:
 
