@@ -11,8 +11,8 @@ Default-segment:
   *$0002-$0036 Temp vars zero page
   $0801-$080c Basic
   $080e-$080d Basic End
-  $1000-$2191 Modules
-  $3000-$399b sid
+  $1000-$21ea Modules
+  $3000-$389d sid
   $8000-$80ef Game Map
   $8100-$817f Game Tiles
   $8200-$8232 Game Colours

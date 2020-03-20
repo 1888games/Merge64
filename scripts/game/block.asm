@@ -13,7 +13,7 @@ BLOCK: {
 	.label GameOverPosition = 67
 	.label StartComboFrame = 31
 	.label MaxSpeed = 10
-	.label StartSpeed = 12
+	.label StartSpeed = 20
 
 	PosX_LSB:	.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
@@ -21,6 +21,14 @@ BLOCK: {
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0, 0, 0, 0, 0, 0, 0, 0
 				.byte 0
+
+	ObjectIDs:	.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+				.byte 0, 0, 0, 0, 0, 0, 0, 0
+
+	NextObjectID:	.byte 1
 	// 			//.byte 43, 67, 91, 115, 139, 163, 187, 211
 	// 			//.byte 43, 67, 91, 115, 139, 163, 187, 211
 
@@ -217,6 +225,11 @@ BLOCK: {
 		lda #StartPlayerX
 		sta PosX_LSB, x
 
+		lda NextObjectID
+		sta ObjectIDs, x
+
+		inc NextObjectID
+
 		rts
 
 
@@ -231,6 +244,10 @@ BLOCK: {
 
 			lda #BlankBlockID
 			sta Values, x
+
+			lda NextObjectID
+			sta ObjectIDs, x
+			inc NextObjectID
 
 			lda #StartBlankX
 			sta PosX_LSB, x
@@ -308,18 +325,18 @@ BLOCK: {
 		lda Row_Y, y
 		sta VIC.SPRITE_0_Y
 
-		cpy #2
-		bne SkipCheck
+		// cpy #2
+		// bne SkipCheck
 
-		cmp UsualY
-		beq SetUsual
+		// cmp UsualY
+		// beq SetUsual
 
-		.break
-		nop
+		// .break
+		// nop
 
-		SetUsual:
+		// SetUsual:
 
-			sta UsualY
+		// 	sta UsualY
 
 		SkipCheck:
 
@@ -536,12 +553,17 @@ BLOCK: {
 				lda Values, y
 				sta Values, x
 
+			
+
 				lda FireBlockStopColumn
 				beq DontSetZero
 
+				lda ObjectIDs, y
+				sta ObjectIDs, x
 
 				lda #0
 				sta Values, y
+				sta ObjectIDs, y
 
 				lda #StartPlayerX
 				sta PosX_LSB, y
@@ -566,16 +588,20 @@ BLOCK: {
 
 			lda #0
 			sta IsBlockBeingFired
-		
 
 			lda #2
 			sta CONTROL.CurrentBlockPosition
 
+			///ldx FireBlockStoppedAt
+			//lda MoveIntoLeft, x
+			//beq NoMerge
+
 			lda #1
 			sta CheckMergeChain
 
-			sfx(0)
+			NoMerge:
 
+			sfx(0)
 
 			//jsr GetNewPlayerBlock
 
@@ -960,10 +986,14 @@ BLOCK: {
 			lda Values, x
 			sta FireBlockValue
 			sta Values, y
+
+			lda ObjectIDs, x
+			sta ObjectIDs, y
 			
 
 			lda #0
 			sta Values, x
+			sta ObjectIDs, x
 
 			sty FireBlockStoppedAt
 
@@ -1012,6 +1042,15 @@ BLOCK: {
 		cmp BlocksToMerge, x
 		beq AllBlocksMerged 
 
+		lda ObjectIDs, x
+		cmp ObjectIDs, y
+		bne NotTheSame
+
+		
+		//jmp Finish
+
+		NotTheSame:
+
 
 			    cpx #40
 			    bcc Okay2
@@ -1049,14 +1088,14 @@ BLOCK: {
 		ldy FireBlockStoppedAt
 
 
-			    cpy #40
-			    bcc Okay3
+			    // cpy #40
+			    // bcc Okay3
 
-			    .break
-			    nop
+			    // .break
+			    // nop
 
 
-			    Okay3:
+			    // Okay3:
 
 
 		sta Values, y
@@ -1136,8 +1175,14 @@ BLOCK: {
 			lda Values, y
 			sta Values, x
 
+			lda #0
+			sta Values, y
+
 			lda PosX_LSB, y
 			sta PosX_LSB, x
+
+			lda ObjectIDs, y
+			sta ObjectIDs, x
 
 
 			EndLoop:
@@ -1179,6 +1224,9 @@ BLOCK: {
 
 			lda PosX_LSB, x
 			sta PosX_LSB, y
+
+			lda ObjectIDs, x
+			sta ObjectIDs, y
 
 
 			EndLoop:
@@ -1227,6 +1275,8 @@ BLOCK: {
 
 		MoveAllBlocksLeft:
 
+
+	
 			jsr MoveBlocksLeft
 
 			lda BlocksOffset
@@ -1380,7 +1430,7 @@ BLOCK: {
 		inc BlocksOffset
 		jsr CheckBlocksOffset
 
-		lda BlocksOffset
+	//	lda BlocksOffset
 	//	jsr SCORE.SetScore
 
 		//inc $d020
@@ -1470,8 +1520,18 @@ BLOCK: {
 
 				//.break
 
+				//.break
+
 				sta FireBlockValue
 				sty FireBlockStoppedAt
+
+				iny
+				lda Values, y
+
+				iny
+				lda Values, y
+
+
 
 				lda Columns, y
 				sta FireBlockStopColumn

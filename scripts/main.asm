@@ -1,5 +1,5 @@
 
-.var sid = LoadSid("../assets/sfx/Beaten.sid")
+.var sid = LoadSid("../assets/sfx/Beaten2.sid")
 
 
 MAIN:{
