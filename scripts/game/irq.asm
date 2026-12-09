@@ -26,6 +26,29 @@ IRQ: {
 	}
 
 
+	DisableRestore: {
+
+		// RESTORE fires an NMI: with the kernal banked out it goes through $fffa,
+		// so point that (and the kernal's own vector) at an rti
+		lda #<NMI
+		sta REGISTERS.NMI_VECTOR
+		sta REGISTERS.KERNAL_NMI_VECTOR
+		lda #>NMI
+		sta REGISTERS.NMI_VECTOR + 1
+		sta REGISTERS.KERNAL_NMI_VECTOR + 1
+
+		rts
+
+	}
+
+
+	NMI: {
+
+		rti
+
+	}
+
+
 	SetupInterrupts: {
 
 		sei 	// disable interrupt flag
@@ -181,29 +204,83 @@ IRQ: {
 
 
 	}
+
+	MusicTimer: .byte 0, 6
 	
 	MainIRQ: {
 
 		:StoreState()
 
+
+		jsr sid.play
+
+		
 		SetDebugBorder(2)
 	
 		lda #1
 		sta MAIN.PerformFrameCodeFlag
-
-	
-
-		ldy #2
-		jsr INPUT.ReadJoystick
 		
 		inc ZP_COUNTER
 
+		lda MusicTimer
+		beq ReadMKey
+
+		dec MusicTimer
+		jmp NoSpace
+
+		ReadMKey:
+
+
+		ldx #$ff
+		stx $dc02
+	
+		lda $ef  //%01111111 
+	    sta $DC00 
+	    lda $DC01 
+	    and #$10  //mask %00010000 
+	    bne NoSpace
+
+	    lda MAIN.MusicOn
+	    beq TurnMusicOn
+
+	    lda #1
+	    jsr sid.init
+
+	    lda #0
+	    sta MAIN.MusicOn
+
+	    lda MusicTimer + 1
+	    sta MusicTimer
+
+	    jmp NoSpace
+
+	    TurnMusicOn:
+
+	    lda #0
+	    jsr sid.init
+
+	    lda #1
+	    sta MAIN.MusicOn
+
+	    lda MusicTimer + 1
+	    sta MusicTimer
+
+   		NoSpace:
+
+   		ldx #0
+   		stx $dc02
+
+   		ldy #2
+		jsr INPUT.ReadJoystick
+		
+
+   	
 		lda MAIN.GameActive
 		beq Paused
 
 		GameActive:
 
-			jsr sid.play
+			//jsr sid.play
 			jsr BLOCK.MoveBlocks
 			jsr CONTROL.Update
 			jmp Finish

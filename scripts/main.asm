@@ -33,24 +33,26 @@ InitialCooldown: .byte 30, 30
 MachineType: .byte 0
  
  
-.label GameOverTimeOut = 1207
-.label LifeLostTimeOut = 307
+.label GameOverTimeOut = 120
+.label LifeLostTimeOut = 30
 
 ScreenColour:	.byte 0
 
 GameOverSequenceID: .byte 0
 GameOverSequences:	.byte 2
+
+MusicOn:	.byte 1
  
+TitleTimer:	.byte 0, 10
    
 //exomizer sfx sys -t 64 -x "inc $d020" -o yakf.exo yakf.prg
 Entry:
 	
-	lda #0
-	jsr sid.init
+	
 
-	jsr set_sfx_routine
 
 	jsr IRQ.DisableCIA
+	jsr IRQ.DisableRestore
 	jsr REGISTERS.BankOutKernalAndBasic
 
 	jsr VIC.SetupRegisters
@@ -58,9 +60,13 @@ Entry:
 	jsr RANDOM.init
   
 	jsr DetectMachine
+
+
 	
 	jsr IRQ.SetupInterrupts
 
+	
+	jsr set_sfx_routine
 
 	Finish:
 
@@ -113,6 +119,8 @@ FrameCode: {
 
 	lda #0
 	sta PerformFrameCodeFlag
+
+
 
 	jsr SCORE.CheckScoreToAdd
 
@@ -192,10 +200,10 @@ GameScreen:{
 
 
 
-BottomRow: .byte 1,  1, 6
-			.fill 22, 3
-			.byte 7
-			.fill 14, 1
+BottomRow: .byte 17,  17, 22
+			.fill 22, 19
+			.byte 23
+			.fill 14, 17
 
 DrawBottomRow: {
 
@@ -248,7 +256,7 @@ TitleScreen: {
 	lda #BLACK
 	sta VIC.BORDER_COLOR
 
-	lda #LIGHT_RED
+	lda #RED
 	sta VIC.EXTENDED_BG_COLOR_1
 	lda #YELLOW
 	sta VIC.EXTENDED_BG_COLOR_2
@@ -258,9 +266,6 @@ TitleScreen: {
 	and #%11101111
  	ora #%00010000
  	sta VIC.SCREEN_CONTROL_2
-
- 	sfx(4)
-
 
 	jsr MAPLOADER.DrawMap	
 
@@ -289,7 +294,8 @@ TitleScreen: {
 
 	Done:
 
-
+	lda #0
+	jsr sid.init
 
 	jmp TitleLoop
 }
@@ -369,7 +375,6 @@ Instructions:{
 
 InstructionsLoop:{
 
-	jsr sid.play
 
 	lda InitialCooldown
 	beq Okay
@@ -401,7 +406,7 @@ InstructionsLoop:{
 
 TitleLoop: {
 
-	jsr sid.play
+
 
 	lda InitialCooldown
 	beq Okay
@@ -410,6 +415,45 @@ TitleLoop: {
 	jmp WaitForRaster
 
 	Okay:
+
+
+	ldx #0
+
+	lda TitleTimer
+	beq CycleChars
+
+	dec TitleTimer
+	jmp Finish
+
+
+	CycleChars:
+
+	lda TitleTimer + 1
+	sta TitleTimer
+
+	Loop:
+
+		lda TITLE_CHAR_SET + (4 * 8), x
+		asl
+		adc #00
+		asl
+		adc #00
+		sta TITLE_CHAR_SET + ( 4* 8), x
+
+
+		lda TITLE_CHAR_SET + (215 * 8), x
+		asl
+		adc #00
+		asl
+		adc #00
+		sta TITLE_CHAR_SET + ( 215* 8), x
+
+		inx
+		cpx #8
+		beq Finish
+		jmp Loop
+
+	Finish:
 
 	lda REGISTERS.JOY_PORT_2
 	and #JOY_FIRE
@@ -496,7 +540,7 @@ GameOver: {
 }
 
 
-GameOverChars:		.byte 29, 30, 28, 25, 0, 27, 31, 25, 32, 33
+GameOverChars:		.byte 44, 45, 43, 40, 1, 42, 46, 40, 47, 48
 GameOverColours:	.byte 5,2, 6, 7, 0, 2, 5, 7, 4, 3
 
 HideGameOver: {
@@ -506,7 +550,7 @@ HideGameOver: {
 	
 	Loop:
 
-		lda #0
+		lda #16
 		sta SCREEN_RAM + 489, x
 
 		inx
@@ -552,8 +596,6 @@ ShowGameOver: {
 
 
 GameOverLoop: {
-
-	jsr sid.play
 
 	lda GameOverTimer
 	beq UpdateGameOver
